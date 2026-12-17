@@ -8,14 +8,30 @@ local check = G.check
 
 local HUB, PARK = "coui://UIGameface/Frontend.html", "coui://UIGameface/HUD.html"
 local nOnPage = 0
+local nHooked = 0
 
 local function packs()
-	nOnPage = 0
-	G.addPack("AlphaMod", G.modPack(function(fnAdd)
+	nOnPage, nHooked = 0, 0
+	local Pack = G.modPack(function(fnAdd)
 		fnAdd({ name = "AlphaMod", version = "0.1.0", needsBEAST = "0.1", overlay = "AlphaMod/UI/AlphaModUI",
 			hub = { scripts = { "js/mods/alpha/hub.js" } }, park = { scripts = { "js/mods/alpha/park.js" } },
 			onPage = function() nOnPage = nOnPage + 1 end })
-	end))
+	end)
+	local fnAddContent = Pack.AddContentToCall
+	Pack.AddContentToCall = function(tContent)
+		fnAddContent(tContent)
+		tContent[#tContent].AddBEASTHooks = function(fnAdd)
+			fnAdd({ module = "Game.Thing", func = "Advance", before = function() nHooked = nHooked + 1 end })
+		end
+	end
+	G.addPack("AlphaMod", Pack)
+end
+
+-- Calls the game function that AlphaMod hooks. Returns how often the hook has run.
+local function callHooked()
+	package.preload["Game.Thing"] = function() return { Advance = function() end } end
+	require("Game.Thing").Advance()
+	return nHooked
 end
 
 local function controller(sName)
@@ -49,6 +65,7 @@ local function checkEarlyStage(sStage, sWhy)
 	local FailSafe = require("BEAST.FailSafe")
 	check(FailSafe.ModsOff() and FailSafe.State().tStages[sStage] ~= nil, "stage (" .. sStage .. ") is recorded, and mods are off")
 	check(G.logHas("stage (" .. sStage .. "): ") and G.logHas(sWhy), "stage (" .. sStage .. ") is logged")
+	check(callHooked() == 0, "(" .. sStage .. ") mods' hooks don't run")
 	G.advance(5)
 	check(#G.tDialogs == 0, "(" .. sStage .. ") no notice shows before the hub page is ready")
 	local oHub = open("UI.Controllers.FrontEndUI", HUB, "FrontEnd")
@@ -113,11 +130,13 @@ local oHub = open("UI.Controllers.FrontEndUI", HUB, "FrontEnd")
 check(oHub.sLoaded == "coui://UIGameface/BEASTFrontend.html", "(e) the hub page is BEAST's")
 oHub:_Ready()
 check(sentLists(oHub) == 1 and nOnPage == 1, "(e) the page gets the list of mods")
+check(callHooked() == 1, "(e) mods' hooks run before it fails")
 G.advance(FailSafe.E_ADVANCES + 2)
 check(not FailSafe.ModsOff() and #G.tDialogs == 0, "(e) E_ADVANCES frames alone aren't enough, because a fast computer gets there too soon")
 G.advance(math.ceil((FailSafe.E_SECONDS - FailSafe.E_ADVANCES / 60) * 60) + 2)
 check(FailSafe.State().tStages.e ~= nil and FailSafe.ModsOff(), "(e) is recorded once both E_ADVANCES frames and E_SECONDS seconds have passed")
 check(G.logHas("stage (e): beast.js on the hub page didn't start within 600 frames and 20 s of its list"), "(e) is logged")
+check(callHooked() == 1, "(e) mods' hooks don't run afterwards")
 G.advance(1)
 check(#G.tDialogs == 1 and string.find(notice(), "(e) ", 1, true), "(e) one notice shows")
 local oPark = open("UI.Controllers.HUDUI", PARK, "HUD")

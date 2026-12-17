@@ -512,6 +512,12 @@ local function registerHooks()
 	if type(tContent) ~= "table" then
 		return
 	end
+	-- The fail-safe switched off only the hooks that existed then, so don't add any now
+	local FailSafe = need("BEAST.FailSafe")
+	if FailSafe ~= nil and FailSafe.ModsOff() then
+		log("warn", "BEAST", "mods are off, so their hooks aren't added")
+		return
+	end
 	local Dispatcher = need("BEAST.Dispatcher")
 	local nEntries, nHooks = 0, 0
 	for _, entry in ipairs(tContent) do
