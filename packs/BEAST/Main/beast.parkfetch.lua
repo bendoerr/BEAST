@@ -31,7 +31,7 @@
 --
 -- GUIDs, parents, genes and the ancestors' parents are kept until the park closes, and facts
 -- about species until the game restarts. A failed read isn't kept, so the next fetch tries
--- again, except for an exhibit animal's parents and genes, and a species' life.
+-- again.
 
 local global   = _G
 local api      = global.api
@@ -607,6 +607,22 @@ local function addParkAnimal(tJob, e, t)
 	end
 end
 
+-- An exhibit animal's known parents, and whether both reads worked. The game's own Lua takes nil
+-- for an unknown parent, so only an error is a failed read.
+local function exhibitParents(exhibits, uid)
+	local tPar, bRead = array(), true
+	for i = 0, 1 do
+		local bOk, p = pcall(exhibits.GetAnimalFamilyMemberUID, exhibits, uid, i)
+		if not bOk then
+			bRead = false
+		elseif known(p) then
+			tPar[#tPar + 1] = "x" .. idString(p)
+		end
+	end
+	table.sort(tPar)
+	return tPar, bRead
+end
+
 local function addExhibitAnimal(tJob, uid, t)
 	local exhibits = tJob.tAPIs.exhibits
 	local G = tJob.tGroups
@@ -614,15 +630,14 @@ local function addExhibitAnimal(tJob, uid, t)
 	local tStatic = F.tStatic[sKey]
 	if tStatic == nil then
 		tStatic = { sGuid = sKey, tPar = array() }
-		for i = 0, 1 do
-			local p = try(exhibits, "GetAnimalFamilyMemberUID", uid, i)
-			if known(p) then
-				tStatic.tPar[#tStatic.tPar + 1] = "x" .. idString(p)
-			end
-		end
-		table.sort(tStatic.tPar)
-		tStatic.tGenes = geneStrings(try(exhibits, "GetMarketAnimalGenes", uid, 4))
 		F.tStatic[sKey] = tStatic
+	end
+	if G.parents and not tStatic.bPar then
+		tStatic.tPar, tStatic.bPar = exhibitParents(exhibits, uid)
+	end
+	if G.genes and not tStatic.bGenes then
+		local tRaw = try(exhibits, "GetMarketAnimalGenes", uid, 4)
+		tStatic.tGenes, tStatic.bGenes = geneStrings(tRaw), type(tRaw) == "table"
 	end
 	local sLocation = type(t.sLocation) == "string" and t.sLocation or ""
 	local sHab = ""
@@ -760,14 +775,8 @@ local function parentsOf(tJob, g)
 		if uid == nil or tJob.tAPIs.exhibits == nil then
 			return nil
 		end
-		local out = array()
-		for i = 0, 1 do
-			local p = try(tJob.tAPIs.exhibits, "GetAnimalFamilyMemberUID", uid, i)
-			if known(p) then
-				out[#out + 1] = "x" .. idString(p)
-			end
-		end
-		return out
+		local tPar, bRead = exhibitParents(tJob.tAPIs.exhibits, uid)
+		return bRead and tPar or nil
 	end
 	local tPar = try(tJob.animals, "GetParents", tonumber(g) or g)
 	return type(tPar) == "table" and parentList(tPar) or nil
@@ -854,7 +863,7 @@ local function factsStep(tJob)
 					if bOk2 and type(nLife) == "number" then
 						t.life = nLife
 					end
-					if t.maturity ~= nil then
+					if t.maturity ~= nil and t.life ~= nil then
 						F.tFacts[sp] = t
 					end
 				end

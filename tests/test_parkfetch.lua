@@ -39,7 +39,9 @@ end
 -- - Every animal's parents are known but aren't in the park.
 --
 -- A test can set:
--- - P.tFailParents[guid], P.tFailGenes[entity]: that read throws.
+-- - P.tFailParents[guid], P.tFailGenes[entity], P.bFailLongevity: that read throws. For exhibit
+--   animals, both tables use the animal's ID.
+-- - P.tKoiParents[ID]: an exhibit animal's two parents.
 -- - P.nListingMs, P.nRecordMs, P.nHabMs: ms to list the habitats, read an animal or read a
 --   habitat.
 -- - P.tExhibit: the exhibit's animals.
@@ -52,7 +54,8 @@ local function genes(c)
 	return { tFertility = t, tImmunity = t, tSize = t, tLongevity = t }
 end
 local function fakePark(n)
-	P = { tHabOf = {}, nListCalls = 0, nIds = 0, nBoidCalls = 0, tFailParents = {}, tFailGenes = {} }
+	P = { tHabOf = {}, nListCalls = 0, nIds = 0, nBoidCalls = 0, tFailParents = {}, tFailGenes = {},
+		tKoiParents = {}, nFamilyCalls = 0 }
 	for e = 1, n do
 		P.tHabOf[e] = (e % 2 == 1 or e == 2) and 101 or 102
 	end
@@ -103,7 +106,12 @@ local function fakePark(n)
 		IsInDeathState = function() return false end,
 		GetCurrentMournTimeForUI = function() return true, 0 end,
 		GetSpeciesFertilityBounds = function() return 2, 10 end,
-		GetSpeciesLongevity = function() return 0, 14 end,
+		GetSpeciesLongevity = function()
+			if P.bFailLongevity then
+				error("no longevity")
+			end
+			return 0, 14
+		end,
 		GetSocialRequirements = function() return { nMin = 2, nMax = 8 } end,
 		IsSpeciesABoid = function()
 			P.nBoidCalls = P.nBoidCalls + 1
@@ -156,8 +164,20 @@ local function fakePark(n)
 				end
 				return t
 			end,
-			GetAnimalFamilyMemberUID = function() return 0 end,
-			GetMarketAnimalGenes = function() return genes("B") end,
+			-- Returns nil for an unknown parent, as the game's own Lua expects
+			GetAnimalFamilyMemberUID = function(_, uid, i)
+				P.nFamilyCalls = P.nFamilyCalls + 1
+				if P.tFailParents[uid] then
+					error("no record for " .. uid)
+				end
+				return (P.tKoiParents[uid] or {})[i + 1]
+			end,
+			GetMarketAnimalGenes = function(_, uid)
+				if P.tFailGenes[uid] then
+					error("no genes for " .. uid)
+				end
+				return genes("B")
+			end,
 		},
 		facilities = { GetTradeCentres = function() return { [77] = true } end },
 		franchise = { GetPlanetHubType = function() return 1 end, PlanetHubType_FranchiseOnline = 1 },
@@ -397,6 +417,7 @@ s = fetch(PF, oP, "Zbm\tparents\t0")
 check(has(s, A1_PARENTS) and not has(s, '"genes"'), "when only parents are asked for, A1 has parents but no genes")
 s = fetch(PF, oP, "Zbm\tgenes,parents\t0")
 check(has(s, A1_PARENTS) and has(s, A1_GENES), "next, A1 has both, so its genes were read now")
+check(has(s, '"F":"BBBBBBBBBBBB"'), "so were the koi's")
 
 -- A failed ancestor lookup is tried again, and closing the park clears what was kept
 PF, oP = fresh(20)
@@ -424,6 +445,37 @@ P.tFailGenes[1] = nil
 s = fetch(PF, oP, "Zbm\tgenes,parents\t0")
 check(has(s, A1_PARENTS), "the next fetch reads A1's parents")
 check(has(s, A1_GENES), "the next fetch reads A1's genes")
+
+-- The same for an exhibit animal. Koi 7001's parents are 8001 and 8002, and 8001's is 8003.
+PF, oP = fresh(20)
+P.tExhibit = { 7001 }
+P.tKoiParents = { [7001] = { 8001, 8002 }, [8001] = { 8003 } }
+P.tFailParents[7001] = true
+P.tFailGenes[7001] = true
+s = fetch(PF, oP, "Zbm\tgenes,parents\t0")
+check(has(s, '"id":"x7001"') and not has(s, '"x8001"') and not has(s, '"F":"BBBBBBBBBBBB"'),
+	"the koi's parents and genes can't be read, so this fetch leaves them out")
+P.tFailParents = { [8001] = true }
+P.tFailGenes = {}
+s = fetch(PF, oP, "Zbm\tgenes,parents\t0")
+check(has(s, '"par":["x8001","x8002"]'), "the next fetch reads the koi's parents")
+check(has(s, '"F":"BBBBBBBBBBBB"'), "the next fetch reads the koi's genes")
+check(not has(s, '"x8001":') and has(s, '"x8002":[]'), "ancestor 8001 can't be read, so it is left out; 8002 has no known parents")
+P.tFailParents = {}
+s = fetch(PF, oP, "Zbm\tgenes,parents\t0")
+check(has(s, '"x8001":["x8003"]'), "the next fetch reads ancestor 8001")
+local nCalls = P.nFamilyCalls
+fetch(PF, oP, "Zbm\tgenes,parents\t0")
+check(P.nFamilyCalls == nCalls, "what has been read isn't read again, also for koi without known parents")
+
+-- A species' facts are read again if one was missing
+PF, oP = fresh(20)
+P.bFailLongevity = true
+s = fetch(PF, oP, "Zbm\tlist\t0")
+check(has(s, '"maturity":2') and not has(s, '"life"'), "the wolf's lifespan can't be read, so this fetch leaves it out")
+P.bFailLongevity = nil
+s = fetch(PF, oP, "Zbm\tlist\t0")
+check(has(s, '"life":14'), "the next fetch reads it")
 
 -- BEAST Debug names the slowest step
 PF, oP = fresh(20)
