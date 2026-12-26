@@ -7,8 +7,8 @@
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#if-something-looks-wrong">Something wrong?</a> ·
-  <a href="#how-ai-is-used-here">AI use</a> ·
-  <a href="#for-modders">For modders</a>
+  <a href="#for-modders">For modders</a> ·
+  <a href="#ai-disclosure">AI disclosure</a>
 </p>
 
 **Did another mod ask you to install BEAST?** Then you're in the right place. BEAST gives mods a shared way into the game's user interface, so you can run several at once. It adds nothing to the game by itself: the features come from the mods that use it.
@@ -28,18 +28,6 @@
 | <img src="https://raw.githubusercontent.com/bendoerr-planetzoo2-mods/ZooBreedingMaster/main/docs/brand/zbm-icon.svg" width="40" height="40" alt=""> | [Zoo Breeding Master](https://github.com/bendoerr-planetzoo2-mods/ZooBreedingMaster) | Soon | **Master the family tree.** Plans each species' breeding and makes the moves, when you say so or by itself. |
 | <img src="https://raw.githubusercontent.com/bendoerr-planetzoo2-mods/ReleaseGroupMaster/main/docs/brand/rgm-icon.svg" width="40" height="40" alt=""> | [Release Group Master](https://github.com/bendoerr-planetzoo2-mods/ReleaseGroupMaster) | Soon | **Master the return to the wild.** Optimize, pack and automate release groups. |
 | <img src="https://raw.githubusercontent.com/bendoerr-planetzoo2-mods/GeneLensMaster/main/docs/brand/glm-icon.svg" width="40" height="40" alt=""> | [Gene Lens Master](https://github.com/bendoerr-planetzoo2-mods/GeneLensMaster) | Soon | **Master the gene pool.** Discover the game's hidden genetics. |
-
-## How AI is used here
-
-**AI wrote most of the code and documentation in BEAST. I directed all of it.**
-
-I've been a software engineer for 20 years, and software craftsmanship is what I've built my name on. I won't put that name on anything that doesn't meet the standards I've held my whole career. That includes BEAST.
-
-So no, it isn't vibe coded. Vibe coding tends to chase one thing, "it works", at the cost of everything else. I hold BEAST to four: it has to work, perform well, be good to use and be maintainable.
-
-I work with AI the way a principal engineer works with junior engineers. I'm involved in every part of the project: I set the direction, make the calls and decide when something is good enough. I leave the typing to the AI, and it's very fast at it.
-
-If the past year of AI has taught me anything, it's that the value of my work is in the outcome, and for me the outcome is more than "it works".
 
 ## Install
 
@@ -216,8 +204,36 @@ Each `tests/test_*.lua` file is its own test.
 - [How mod screens should look](DESIGN.md)
 - [Brand files and colours](docs/brand)
 
-## Credits
+---
 
-BEAST builds on work by Mike's Studios (PZ2QoL and the Planet Zoo 2 Modding Kit), the makers of cobra-tools, and the ideas in ACSE for the first Planet Zoo. [The full list](ACKNOWLEDGMENTS.md) says who did what.
+## AI Disclosure
 
-[MIT licence](LICENSE). BEAST is unofficial and isn't affiliated with Frontier Developments.
+### What AI costs the planet
+
+Planet Zoo 2 is a game that encourages conservation, and I use AI to make mods for it. AI runs in data centers that use a lot of electricity and water. Much of that electricity still comes from [burning fossil fuels](https://www.iea.org/reports/energy-and-ai/energy-supply-for-ai). That's bad for the climate and it's bad for animals. If that's why you don't like seeing AI in a Planet Zoo mod, I get it, and I think it's a fair reason to skip this one.
+
+I still use AI, and I don't know what my share of the damage is. In December 2026 I started donating $100 a month to the [Renewable Energy Wildlife Institute](https://rewi.org). They fund and do research on building wind and solar without hurting wildlife, like stopping turbines when eagles or bats are near. I don't think a donation cancels anything out. It just seemed like the right place to start.
+
+If you want to help too:
+
+- **Go to a local hearing.** It's free. Clean energy projects often need local approval, and the folks who support them often don't show up.
+- **Support a group that gets folks there.** [Greenlight America](https://www.greenlightamerica.org) does this across the US. A local group is great too.
+- **Help protect wildlife near wind and solar.** [Donate to REWI](https://rewi.org/get-involved/donate/).
+
+### How AI is used here
+
+**AI wrote most of the code and documentation in BEAST. I directed all of it.**
+
+I've been a software engineer for 20 years, and software craftsmanship is what I've built my name on. I won't put that name on anything that doesn't meet the standards I've held my whole career. That includes BEAST.
+
+So no, it isn't vibe coded. Vibe coding tends to chase one thing, "it works", at the cost of everything else. I hold BEAST to four: it has to work, perform well, be good to use and be maintainable.
+
+I work with AI the way a principal engineer works with junior engineers. I'm involved in every part of the project: I set the direction, make the calls and decide when something is good enough. I leave the typing to the AI, and it's very fast at it.
+
+If the past year of AI has taught me anything, it's that the value of my work is in the outcome, and for me the outcome is more than "it works".
+
+## License
+
+[MIT license](LICENSE) · [Acknowledgments](ACKNOWLEDGMENTS.md)
+
+BEAST is unofficial and isn't affiliated with Frontier Developments.
